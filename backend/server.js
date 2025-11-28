@@ -15,26 +15,26 @@ app.use(express.json());
 const MONGODB_URI = process.env.MONGODB_URI || 'mongodb://localhost:27017/realEstateDB';
 
 mongoose.connect(MONGODB_URI, {
-        useNewUrlParser: true,
-        useUnifiedTopology: true,
-    })
-    .then(() => console.log('MongoDB connected successfully'))
-    .catch(err => console.error('MongoDB connection error:', err));
+    useNewUrlParser: true,
+    useUnifiedTopology: true,
+})
+.then(() => console.log('MongoDB connected successfully'))
+.catch(err => console.error('MongoDB connection error:', err));
 
-// EMI Calculation Model
-const emiSchema = new mongoose.Schema({
-    principal: { type: Number, required: true },
-    interestRate: { type: Number, required: true },
-    loanTerm: { type: Number, required: true },
-    emi: { type: Number, required: true },
-    totalInterest: { type: Number, required: true },
-    totalPayment: { type: Number, required: true },
-    timestamp: { type: Date, default: Date.now }
-});
+// Import Models
+const EMICalculation = require('./models/EMICalculation');
 
-const EMICalculation = mongoose.model('EMICalculation', emiSchema);
+// Import Routes
+const propertiesRoutes = require('./routes/properties');
+const contactsRoutes = require('./routes/contacts');
+const savedPropertiesRoutes = require('./routes/savedProperties');
 
 // API Routes
+app.use('/api/properties', propertiesRoutes);
+app.use('/api/contacts', contactsRoutes);
+app.use('/api/saved-properties', savedPropertiesRoutes);
+
+// EMI Calculation Route
 app.post('/api/emi/calculate', async(req, res) => {
     try {
         const { principal, interestRate, loanTerm } = req.body;
@@ -66,6 +66,15 @@ app.post('/api/emi/calculate', async(req, res) => {
         console.error('Error calculating EMI:', error);
         res.status(500).json({ error: 'Error calculating EMI' });
     }
+});
+
+// Health check endpoint
+app.get('/api/health', (req, res) => {
+    res.json({ 
+        status: 'OK', 
+        database: mongoose.connection.readyState === 1 ? 'Connected' : 'Disconnected',
+        timestamp: new Date().toISOString()
+    });
 });
 
 // Serve static assets in production
